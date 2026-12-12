@@ -55,9 +55,10 @@ are the same code that a live run uses.
 The scores have not been run yet. They will appear here with the date, the models and the saved reports, and
 `bin/eval --table` will rebuild the table from those reports.
 
-Two things to know when reading them. The model is given the same definitions of each category and priority that the
-answers were labelled with. And a program that always says "other, routine" would get 20% on category and 47% on
-priority, so those are the scores to beat.
+Three things to know when reading them. The model is given the same definitions of each category and priority that the
+answers were labelled with. A program that always says "other, routine" would get 20% on category and 47% on priority, so
+those are the scores to beat. And 30 messages is a small test: a score of 90% could really be anything from 74% to 97%,
+so a few points between two models mean nothing.
 
 ## Copy this
 
