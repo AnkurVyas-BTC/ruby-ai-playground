@@ -1,0 +1,16 @@
+# frozen_string_literal: true
+
+require "pathname"
+require "ruby_llm"
+
+# AI agents that handle repair requests for a made-up apartment building.
+module MapleCourt
+  ROOT = Pathname(__dir__).parent
+  DEFAULT_MODEL = "gpt-6-luna"
+
+  def self.model
+    ENV.fetch("OPENAI_MODEL", DEFAULT_MODEL)
+  end
+end
+
+require_relative "maple_court/building"

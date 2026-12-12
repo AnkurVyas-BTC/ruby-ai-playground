@@ -1,0 +1,21 @@
+# Made-up flats in a made-up building. Nobody here is real.
+- number: "1A"
+  tenant: Rosa
+  floor: 1
+  open_repairs: []
+- number: "2A"
+  tenant: Tom
+  floor: 2
+  open_repairs:
+    - problem: Radiators stay cold
+      trade: heating
+      contractor: Northside Heating
+      visit: Thursday morning
+- number: "3C"
+  tenant: Mina
+  floor: 3
+  open_repairs: []
+- number: "4B"
+  tenant: Sam
+  floor: 4
+  open_repairs: []

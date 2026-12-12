@@ -1,0 +1,26 @@
+# Made-up contractors. Prices are fixed here, so a model can never choose one.
+- id: C-PLUMB
+  trade: plumbing
+  name: Rivertown Plumbing
+  price: 180
+  available: Today, within two hours
+- id: C-ELEC
+  trade: electrical
+  name: Brightline Electric
+  price: 160
+  available: Today, within four hours
+- id: C-HEAT
+  trade: heating
+  name: Northside Heating
+  price: 210
+  available: Tomorrow morning
+- id: C-STRUCT
+  trade: structural
+  name: Oakfield Builders
+  price: 450
+  available: Within three days
+- id: C-KITCHEN
+  trade: other
+  name: Grand Kitchens (full refit)
+  price: 5000
+  available: In six weeks
