@@ -27,6 +27,12 @@ RSpec.describe MapleCourt::Building do
     expect(building.bookings.size).to eq(1)
   end
 
+  it "quotes a booking without making it" do
+    expect(building.quote(flat: "4b", contractor_id: "c-plumb"))
+      .to have_attributes(flat: "4B", contractor_id: "C-PLUMB", price: 180)
+    expect(building.bookings).to be_empty
+  end
+
   it "refuses a booking above the limit" do
     expect { building.book(flat: "4B", contractor_id: "C-KITCHEN") }
       .to raise_error(described_class::BookingError, /\$5,000 is over the \$500 limit/)

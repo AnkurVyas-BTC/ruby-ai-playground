@@ -49,13 +49,18 @@ module MapleCourt
       @rules.select { |rule| words.any? { |word| rule.values.join(" ").downcase.include?(word) } }
     end
 
-    def book(flat:, contractor_id:)
+    # What a booking would be, without making it. Raises BookingError when it
+    # is not allowed.
+    def quote(flat:, contractor_id:)
       home = flat(flat) or raise BookingError, "There is no flat #{flat}."
       contractor = contractor(contractor_id) or raise BookingError, "There is no contractor #{contractor_id}."
       check_limit(contractor[:price])
 
       Booking.new(flat: home[:number], contractor_id: contractor[:id], price: contractor[:price])
-             .tap { |booking| @bookings << booking }
+    end
+
+    def book(flat:, contractor_id:)
+      quote(flat:, contractor_id:).tap { |booking| @bookings << booking }
     end
 
     private
