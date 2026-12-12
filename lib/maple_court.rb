@@ -13,6 +13,10 @@ module MapleCourt
   end
 end
 
+RubyLLM.configure do |config|
+  config.openai_api_key = ENV.fetch("OPENAI_API_KEY", nil)
+end
+
 require_relative "maple_court/building"
 require_relative "maple_court/triage_agent"
 require_relative "maple_court/lookup_tools"
@@ -20,3 +24,5 @@ require_relative "maple_court/book_contractor"
 require_relative "maple_court/repair_agent"
 require_relative "maple_court/saved_replies"
 require_relative "maple_court/repair_request"
+require_relative "maple_court/demo_output"
+require_relative "maple_court/demo"
