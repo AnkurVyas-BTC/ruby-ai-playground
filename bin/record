@@ -1,0 +1,20 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+ENV["BUNDLE_GEMFILE"] ||= File.expand_path("../Gemfile", __dir__)
+require "bundler/setup"
+require_relative "../lib/maple_court"
+
+name = ARGV.first
+abort "Usage: bin/record SCENARIO\n\nScenarios: #{MapleCourt::SavedReplies.names.join(', ')}" unless name
+abort "Set OPENAI_API_KEY first. Recording calls a real model and costs money." if ENV["OPENAI_API_KEY"].to_s.empty?
+
+begin
+  replies = MapleCourt::Recorder.new(name).record
+  path = MapleCourt::SavedReplies::FOLDER.join("#{name}.json")
+  path.write("#{JSON.pretty_generate(replies)}\n")
+  puts "Saved #{path}. Read it before you commit it."
+rescue MapleCourt::SavedReplies::UnknownScenario, MapleCourt::Recorder::CannotRecord,
+       *MapleCourt::Demo::MODEL_ERRORS => e
+  abort e.message
+end
