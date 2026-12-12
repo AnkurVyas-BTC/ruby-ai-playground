@@ -22,5 +22,5 @@ jobs:
         with:
           ruby-version: ${{ matrix.ruby }}
           bundler-cache: true
-      # Needs no API key: every spec scripts the model's replies.
+      # Needs no API key: every test scripts the model's replies.
       - run: bundle exec rake

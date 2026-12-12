@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
-require "rspec/core/rake_task"
+require "minitest/test_task"
 require "rubocop/rake_task"
 
-RSpec::Core::RakeTask.new(:spec)
+Minitest::TestTask.create
 RuboCop::RakeTask.new(:rubocop)
 
-task default: %i[spec rubocop]
+task default: %i[test rubocop]

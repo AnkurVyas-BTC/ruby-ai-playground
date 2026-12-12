@@ -6,12 +6,17 @@
 module OpenAIWire
   URL = "https://api.openai.com/v1/responses"
 
-  def self.included(base)
-    base.before { RubyLLM.config.openai_api_key = "test-key" }
-    base.after { RubyLLM.config.openai_api_key = nil }
+  JSON_HEADERS = { "Content-Type" => "application/json" }.freeze
+
+  def setup
+    super
+    RubyLLM.config.openai_api_key = "test-key"
   end
 
-  JSON_HEADERS = { "Content-Type" => "application/json" }.freeze
+  def teardown
+    RubyLLM.config.openai_api_key = nil
+    super
+  end
 
   def openai_replies(*replies)
     stub_request(:post, URL)

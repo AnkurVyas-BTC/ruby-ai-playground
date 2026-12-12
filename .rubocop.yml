@@ -1,3 +1,6 @@
+plugins:
+  - rubocop-minitest
+
 AllCops:
   NewCops: enable
   SuggestExtensions: false
@@ -9,9 +12,17 @@ Style/StringLiterals:
 Style/Documentation:
   Enabled: false
 
+Metrics/ClassLength:
+  Exclude:
+    - test/**/*
+
 Metrics/BlockLength:
   Exclude:
-    - spec/**/*
+    - test/**/*
+
+# Asserting a status and the message that goes with it is one check, not two.
+Minitest/MultipleAssertions:
+  Enabled: false
 
 # Keyword arguments name themselves at the call site.
 Metrics/ParameterLists:
