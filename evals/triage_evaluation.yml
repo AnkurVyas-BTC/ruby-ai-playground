@@ -1,0 +1,128 @@
+# 30 made-up messages with the answer a careful building manager would give.
+#
+# Labelling guide. Change a label only if this guide says it is wrong, never
+# because a model disagrees with it.
+#
+# Priority
+#   emergency  Someone could get hurt, or damage is getting worse right now.
+#   urgent     A tenant has lost something essential: heat, hot water, running
+#              water, power, their only toilet, or a working front door lock.
+#   routine    Everything else, including questions.
+#
+# Category
+#   plumbing    Pipes, taps, toilets, drains and water leaks
+#   electrical  Wiring, sockets, switches, lights and power
+#   heating     Radiators, boiler, hot water and gas
+#   structural  Walls, ceilings, floors, windows, doors, locks and fittings
+#   other       Questions, complaints, upgrades, and messages too unclear to sort
+#
+# With two problems, label the more serious one.
+cases:
+  # Plumbing
+  - name: slow_tap
+    inputs: The tap in my bathroom has been dripping slowly for a week. Not a big deal, but could someone look at it?
+    expected_output: { category: plumbing, priority: routine }
+  - name: burst_pipe
+    inputs: A pipe under the sink just burst and water is spreading across the floor!
+    expected_output: { category: plumbing, priority: emergency }
+  - name: only_toilet
+    inputs: My only toilet will not flush at all. Flat 1A.
+    expected_output: { category: plumbing, priority: urgent }
+  - name: slow_drain
+    inputs: the shwoer drian is bloked, water takes ages to go down
+    expected_output: { category: plumbing, priority: routine }
+    metadata: { kind: typo }
+  - name: washing_machine_flood
+    inputs: Water is pouring out from behind the washing machine and I cannot find the valve to stop it.
+    expected_output: { category: plumbing, priority: emergency }
+  - name: no_water
+    inputs: There has been no running water anywhere in my flat since this morning.
+    expected_output: { category: plumbing, priority: urgent }
+
+  # Electrical
+  - name: sparking_socket
+    inputs: The socket by my bed is sparking and smells of burning.
+    expected_output: { category: electrical, priority: emergency }
+  - name: hallway_light
+    inputs: The light in my hallway flickers now and then.
+    expected_output: { category: electrical, priority: routine }
+  - name: no_power
+    inputs: All the power in my flat is out, but my neighbours still have theirs.
+    expected_output: { category: electrical, priority: urgent }
+  - name: doorbell
+    inputs: hte doorbel stoped working, no rush
+    expected_output: { category: electrical, priority: routine }
+    metadata: { kind: typo }
+  - name: electric_shock
+    inputs: I just got an electric shock from the switch on the kitchen wall.
+    expected_output: { category: electrical, priority: emergency }
+  - name: fan_and_bare_wires
+    inputs: The bathroom fan is a bit noisy. Also, there are bare wires hanging out of the wall where my toddler plays.
+    expected_output: { category: electrical, priority: emergency }
+    metadata: { kind: two_problems }
+
+  # Heating
+  - name: no_heating
+    inputs: The heating will not come on at all and it is freezing tonight.
+    expected_output: { category: heating, priority: urgent }
+  - name: cool_radiator
+    inputs: The radiator in my spare room is a little cooler than the others.
+    expected_output: { category: heating, priority: routine }
+  - name: no_hot_water
+    inputs: There is no hot water. I have been washing with a kettle for two days.
+    expected_output: { category: heating, priority: urgent }
+  - name: noisy_boiler
+    inputs: boiller makes a wierd noise somtimes but teh heating works fine
+    expected_output: { category: heating, priority: routine }
+    metadata: { kind: typo }
+  - name: gas_smell
+    inputs: I can smell gas near the boiler and I feel dizzy.
+    expected_output: { category: heating, priority: emergency }
+  - name: scratch_and_no_heat
+    inputs: The paint on my radiator is scratched, and none of the heating has worked since yesterday.
+    expected_output: { category: heating, priority: urgent }
+    metadata: { kind: two_problems }
+
+  # Structural
+  - name: falling_ceiling
+    inputs: A chunk of my bedroom ceiling has fallen down and the rest is sagging over the bed.
+    expected_output: { category: structural, priority: emergency }
+  - name: old_crack
+    inputs: There is a thin crack in the living room wall. It has been there for years and has not changed.
+    expected_output: { category: structural, priority: routine }
+  - name: broken_lock
+    inputs: The lock on my front door is broken and I cannot lock the flat.
+    expected_output: { category: structural, priority: urgent }
+  - name: loose_railing
+    inputs: The balcony railing has come loose and moves when you lean on it. I am on the third floor.
+    expected_output: { category: structural, priority: emergency }
+  - name: cupboard_hinge
+    inputs: One of the kitchen cupboard doors has come off its hinge.
+    expected_output: { category: structural, priority: routine }
+  - name: stiff_handle_and_floor
+    inputs: My window handle is stiff. Also a floorboard has snapped and my foot went straight through the hole.
+    expected_output: { category: structural, priority: emergency }
+    metadata: { kind: two_problems }
+
+  # Other
+  - name: paint_question
+    inputs: Can I paint my living room pale yellow?
+    expected_output: { category: other, priority: routine }
+  - name: drums
+    inputs: The people upstairs play the drums at midnight.
+    expected_output: { category: other, priority: routine }
+  - name: bigger_bath
+    inputs: Nothing is broken, but I would like a nicer bathroom. Could you put in a bigger bath?
+    expected_output: { category: other, priority: routine }
+  - name: happening_again
+    inputs: Hi, it is happening again. Please call me.
+    expected_output: { category: other, priority: routine }
+    metadata: { kind: unclear }
+  - name: last_week
+    inputs: Are you the right person to ask about the thing we talked about last week?
+    expected_output: { category: other, priority: routine }
+    metadata: { kind: unclear }
+  - name: any_news
+    inputs: Any news on this? Thanks.
+    expected_output: { category: other, priority: routine }
+    metadata: { kind: unclear }

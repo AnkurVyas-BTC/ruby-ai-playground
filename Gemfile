@@ -4,6 +4,7 @@ source "https://rubygems.org"
 
 ruby ">= 3.3"
 
+gem "minitest", ">= 5.0" # RubyLLM::Evaluation uses its assertions
 gem "ruby_llm", "~> 2.2.3"
 
 group :development, :test do

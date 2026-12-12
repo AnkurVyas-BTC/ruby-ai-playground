@@ -9,7 +9,16 @@ module MapleCourt
   DEFAULT_MODEL = "gpt-6-luna"
 
   def self.model
-    ENV.fetch("OPENAI_MODEL", DEFAULT_MODEL)
+    @model || ENV.fetch("OPENAI_MODEL", DEFAULT_MODEL)
+  end
+
+  # Uses another model inside the block, so several can be scored in one go.
+  def self.using_model(id)
+    previous = @model
+    @model = id
+    yield
+  ensure
+    @model = previous
   end
 end
 
@@ -26,3 +35,9 @@ require_relative "maple_court/saved_replies"
 require_relative "maple_court/repair_request"
 require_relative "maple_court/demo_output"
 require_relative "maple_court/demo"
+require_relative "maple_court/score_table"
+require_relative "maple_court/run_estimate"
+require_relative "maple_court/scorecard"
+require_relative "maple_court/eval_command"
+require_relative "../evals/triage_evaluation"
+require_relative "../evals/safety_evaluation"

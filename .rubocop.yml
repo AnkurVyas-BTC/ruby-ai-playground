@@ -12,3 +12,7 @@ Style/Documentation:
 Metrics/BlockLength:
   Exclude:
     - spec/**/*
+
+# Keyword arguments name themselves at the call site.
+Metrics/ParameterLists:
+  CountKeywordArgs: false
