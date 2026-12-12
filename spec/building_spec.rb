@@ -18,8 +18,14 @@ RSpec.describe MapleCourt::Building do
     expect(building.rules("zebra")).to eq([])
   end
 
-  it "ignores short words when searching rules" do
-    expect(building.rules("who is it")).to eq([])
+  it "finds rules by short words and plurals" do
+    expect(building.rules("cat").map { |rule| rule[:title] }).to eq(["Pets"])
+    expect(building.rules("dogs").map { |rule| rule[:title] }).to eq(["Pets"])
+    expect(building.rules("a lost key").map { |rule| rule[:title] }).to eq(["Lost keys"])
+  end
+
+  it "ignores filler words when searching rules" do
+    expect(building.rules("who is it for and can you")).to eq([])
   end
 
   it "books at the price in the contractor file" do

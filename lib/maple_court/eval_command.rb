@@ -2,37 +2,53 @@
 
 module MapleCourt
   # The bin/eval command. Costs money, so it checks everything it can and asks
-  # before the first request.
+  # before the first request, and keeps each report the moment it is finished.
   class EvalCommand
     def initialize(argv, input: $stdin, output: $stdout, env: ENV, folder: ROOT.join("results"), repetitions: 3)
+      @argv = argv
       @models = argv.empty? ? Scorecard::MODELS : argv
       @input = input
       @output = output
       @env = env
-      @folder = folder.join(Date.today.iso8601)
+      @results = folder
       @scorecard = Scorecard.new(models: @models, repetitions:)
     end
 
     # Returns the exit status.
     def run
+      return rebuild_table(@argv[1]) if @argv.first == "--table"
+
       problem = find_problem
       return finish(problem, 1) if problem
       return finish("Nothing was run.", 0) unless confirmed?
 
-      table = Scorecard.to_markdown(@scorecard.run { |model, reports| save(model, reports) })
-      @folder.join("table.md").write("#{table}\n")
-      finish("\n#{table}\n\nSaved in #{@folder}", 0)
+      score
+    rescue Scorecard::Stopped => e
+      finish("\n#{e.message}\n#{what_was_saved}", 1)
     rescue Interrupt
-      finish("\nStopped. Models that finished are saved in #{@folder}", 130)
+      finish("\nStopped. #{what_was_saved}", 130)
     end
 
     private
 
+    def score
+      rows = @scorecard.run(progress: method(:show_progress)) { |model, name, report| save("#{model}-#{name}", report) }
+      table = ScoreTable.new(rows).to_s
+      folder.join("table.md").write("#{table}\n")
+      finish("\n#{table}\n\nSaved in #{folder}", 0)
+    end
+
+    def rebuild_table(path)
+      table = ScoreTable.from_folder(path.to_s)
+      return finish("No finished scores in #{path}. Give a folder such as results/2026-12-20-1830.", 1) if table.empty?
+
+      finish(table, 0)
+    end
+
     def find_problem
       return "Set OPENAI_API_KEY first. Scoring calls real models." if @env["OPENAI_API_KEY"].to_s.empty?
-      return "#{@folder} already exists. Move it first, so earlier results are never lost." if @folder.exist?
 
-      @models.each { |model| RubyLLM.models.find(model) }
+      @models.each { |model| RubyLLM.models.find(model, provider: :openai) }
       nil
     rescue RubyLLM::ModelNotFoundError => e
       e.message
@@ -47,10 +63,25 @@ module MapleCourt
       @input.gets.to_s.strip.match?(/\Ay(es)?\z/i)
     end
 
-    def save(model, reports)
-      @folder.mkpath
-      reports.each { |name, report| report.save(@folder.join("#{model}-#{name}.json").to_s) }
+    # Rewrites one line on a terminal. Stays quiet in a log file.
+    def show_progress(text)
+      @output.print("\r\e[K#{text}") if @output.tty?
     end
+
+    def save(name, report)
+      folder.join("#{name}.json").write("#{JSON.pretty_generate(report)}\n")
+    end
+
+    # Made only when there is something to put in it, and never reused.
+    def folder
+      @folder ||= begin
+        name = Time.now.strftime("%Y-%m-%d-%H%M")
+        taken = @results.glob("#{name}*").size
+        @results.join(taken.zero? ? name : "#{name}-#{taken + 1}").tap(&:mkpath)
+      end
+    end
+
+    def what_was_saved = @folder ? "Finished reports are in #{@folder}" : "Nothing was saved."
 
     def finish(text, status)
       @output.puts(text)

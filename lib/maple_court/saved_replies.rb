@@ -12,6 +12,9 @@ module MapleCourt
   # Each file in scenarios/ holds a tenant's message and the replies to play
   # back. Files say whether a person wrote the replies ("scripted") or a real
   # model gave them ("recorded").
+  #
+  # The replies apply to the whole process, so this suits a command line or a
+  # test, never a running web server.
   class SavedReplies
     include RubyLLM::TestHelper
 

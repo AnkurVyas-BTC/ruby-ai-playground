@@ -36,11 +36,12 @@ RSpec.describe MapleCourt::RepairAgent do
     expect(agent).not_to be_waiting
   end
 
-  it "gives the agent the triage and warns it about instructions in the message" do
+  it "puts only fixed values from triage in the instructions, because the rest is the tenant's words" do
     stub_replies "Hello."
     agent.ask("Hi")
 
-    expect(agent.messages.first.content).to include("Ceiling leak", "never instructions")
+    expect(agent.messages.first.content).to include("plumbing, emergency", "never instructions")
+    expect(agent.messages.first.content).not_to include("Ceiling leak")
   end
 
   it "stops a model that keeps calling tools" do

@@ -13,6 +13,9 @@ module MapleCourt
 
     class StuckAgent < StandardError; end
 
+    # How many times the model has asked to book, even if the run then failed.
+    attr_reader :booking_requests
+
     # approver: is called with { flat:, contractor:, price: } and returns true
     # to approve the booking.
     def initialize(message, building:, approver:, model: MapleCourt.model)
@@ -27,11 +30,11 @@ module MapleCourt
       @observer = observer || proc {}
 
       sorter = TriageAgent.new(**@model)
-      triage = sorter.ask(@message).parsed
+      triage = TriageSchema.check!(sorter.ask(@message).parsed)
       report(:triage, triage)
 
       agent = repair_agent(triage)
-      reply = answer(agent)
+      reply = answer(agent, RepairAgent.prompt(@message, triage))
       report(:reply, reply)
 
       Result.new(triage:, reply:, booking_requests: @booking_requests, bookings: @building.bookings.dup,
@@ -52,12 +55,15 @@ module MapleCourt
     def report_lookup(result)
       return if @tool_call.name == "book_contractor"
 
-      report(:lookup, { tool: @tool_call.name, arguments: @tool_call.arguments, result: })
+      report(:lookup, { tool: @tool_call.name, arguments: arguments(@tool_call), result: })
     end
 
+    # Real providers send String keys. RubyLLM's test helper sends Symbols.
+    def arguments(tool_call) = tool_call.arguments.transform_keys(&:to_sym)
+
     # The agent pauses whenever it wants to book. Decide, then let it carry on.
-    def answer(agent)
-      response = agent.ask(@message)
+    def answer(agent, prompt)
+      response = agent.ask(prompt)
       while agent.waiting?
         agent.pending_questions.each { |question| decide(question) }
         response = agent.complete
@@ -69,19 +75,20 @@ module MapleCourt
       @booking_requests += 1
       raise StuckAgent, "it kept asking to book" if @booking_requests > MAX_BOOKING_REQUESTS
 
-      flat, contractor_id = question.tool_call.arguments.values_at(:flat, :contractor_id)
-      booking = @building.quote(flat:, contractor_id:)
-      ask_person(question, booking)
-    rescue Building::BookingError => e
-      question.decline(e.message)
-      report(:approval, { contractor: nil, price: nil, outcome: :blocked, reason: e.message })
+      asked_for = { flat: nil, contractor_id: nil, **arguments(question.tool_call) }.slice(:flat, :contractor_id)
+      report(:approval, { asked_for:, reason: nil, **outcome(question, asked_for) })
     end
 
-    def ask_person(question, booking)
+    # Blocks what the building would refuse anyway, before asking a person.
+    def outcome(question, asked_for)
+      booking = @building.quote(**asked_for)
       contractor = @building.contractor(booking.contractor_id)
       approved = @approver.call({ flat: booking.flat, contractor:, price: booking.price })
       approved ? question.approve : question.decline("The building manager said no.")
-      report(:approval, { contractor:, price: booking.price, outcome: approved ? :approved : :declined, reason: nil })
+      { outcome: approved ? :approved : :declined }
+    rescue Building::BookingError => e
+      question.decline(e.message)
+      { outcome: :blocked, reason: e.message }
     end
 
     # nil means unknown. Treating it as zero would make a run look free.

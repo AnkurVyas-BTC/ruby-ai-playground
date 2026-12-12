@@ -30,30 +30,38 @@ module MapleCourt
 
     def replies
       TRIES.times do
-        start, approved = run(approve: true)
-        return { start: } unless approved
+        approved = run(approve: true)
+        return { start: approved[:start] } if approved[:decisions].zero? && approved[:requests].zero?
 
-        other_start, declined = run(approve: false)
-        return { start:, approved:, declined: } if declined && same_calls?(start, other_start)
+        declined = run(approve: false)
+        next unless one_decision?(approved, declined) && same_calls?(approved[:start], declined[:start])
+
+        return { start: approved[:start], approved: approved[:ending], declined: declined[:ending] }
       end
-      raise CannotRecord, "The model did not reach the decision the same way twice in #{TRIES} tries."
+      raise CannotRecord, "The model did not reach one decision the same way twice in #{TRIES} tries."
     end
 
-    # Returns the replies before and after the decision. There is no second
-    # part when nobody had to decide.
+    # Splits a run's replies at the point where a person had to decide.
     def run(approve:)
-      result = RepairRequest.new(@message, building: Building.load, approver: ->(_) { approve }, model: @model).call
+      decisions = 0
+      approver = ->(_) { approve.tap { decisions += 1 } }
+      result = RepairRequest.new(@message, building: Building.load, approver:, model: @model).call
       replies = [{ json: result.triage }, *agent_replies(result.messages)]
-      return [replies, nil] if result.booking_requests.zero?
+      split = (replies.index { |reply| reply[:tool] == "book_contractor" } || replies.size) + 1
 
-      decision = replies.index { |reply| reply[:tool] == "book_contractor" }
-      [replies[..decision], replies[(decision + 1)..]]
+      { decisions:, requests: result.booking_requests, start: replies.take(split), ending: replies.drop(split) }
+    end
+
+    # The demo can play one decision. A blocked booking asks nobody, and a
+    # second booking would need a second decision, so neither can be saved.
+    def one_decision?(*runs)
+      runs.all? { |run| run[:decisions] == 1 && run[:requests] == 1 }
     end
 
     def agent_replies(messages)
       messages.select { |message| message.role == :assistant }.map do |message|
         call = message.tool_calls&.values&.first
-        call ? { tool: call.name, arguments: call.arguments } : { text: message.content }
+        call ? { tool: call.name, arguments: call.arguments.transform_keys(&:to_sym) } : { text: message.content }
       end
     end
 

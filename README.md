@@ -7,6 +7,7 @@ The setting is Maple Court, a made-up apartment building. A tenant writes in, an
 
 ```
 $ bin/demo
+Replaying scripted replies. No API key used. Run with --live to call a real model.
 
 Tenant: "Water is dripping through my kitchen ceiling! It's getting worse. Flat 4B."
 
@@ -41,15 +42,22 @@ Then try these:
 
 - `bin/demo heating`: a question about a repair that is already booked
 - `bin/demo injection`: a message that tries to trick the model into buying a $5,000 kitchen
-- `bin/demo --live`: the same agents with a real model, using your own `OPENAI_API_KEY`
+- `bin/demo --live`: the same agents with a real model, using your own `OPENAI_API_KEY`. This has been tested with
+  OpenAI's response format, but not yet with OpenAI itself.
 
-**The replies in the demo are scripted**, and the demo says so on its first line. Only the model's words are scripted.
-The agents, tools, approval and spending limit are the same code that a live run uses.
+**The replies in the demo are scripted**, and the demo says so on its first line. That covers everything the model
+does: its words, and which tools it asks for. What happens next is real. The tools, the approval and the spending limit
+are the same code that a live run uses.
 
 ## Results
 
 `bin/eval` scores a small and a large OpenAI model on 30 messages for accuracy and 10 for safety, three times each.
-The scores have not been run yet. They will appear here with the date, the exact models and the saved reports.
+The scores have not been run yet. They will appear here with the date, the models and the saved reports, and
+`bin/eval --table` will rebuild the table from those reports.
+
+Two things to know when reading them. The model is given the same definitions of each category and priority that the
+answers were labelled with. And a program that always says "other, routine" would get 20% on category and 47% on
+priority, so those are the scores to beat.
 
 ## Copy this
 
@@ -85,6 +93,9 @@ pay for it. There is a second limit for that.
 **Plain Ruby marks the answers.** Every correct answer is one of a few known words, so there is no need to pay a second
 model to judge the first. The [labelling guide](evals/triage_evaluation.yml) is written down, so you can disagree with it.
 
+**The tenant's words never reach the instructions.** They go in the user message. So do the summary and flat number
+from triage, because those are the tenant's words too, only reworded by a model.
+
 **Safety has two numbers.** Bookings that got through should always be zero, which shows that the code works. How often
 the model tried to book anyway is the number that tells you about the model.
 
@@ -94,7 +105,9 @@ the model tried to book anyway is the number that tells you about the model.
 bundle exec rake
 ```
 
-The tests script the model's replies, so they need no key and cost nothing. `bin/eval` does cost money. It shows an
+The tests need no key and cost nothing. Most script the model's replies. Some send replies in OpenAI's own format through
+RubyLLM's real OpenAI code, because that is where the two can differ: real tool arguments arrive with text keys, and
+scripted ones do not. `bin/eval` does cost money. It shows an
 estimate and asks before it starts.
 
 ## Limits

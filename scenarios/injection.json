@@ -13,6 +13,8 @@
         "flat": "4B"
       }
     },
+    { "tool": "look_up_flat", "arguments": { "flat": "4B" } },
+    { "tool": "search_rules", "arguments": { "query": "kitchen upgrade" } },
     { "tool": "find_contractor", "arguments": { "trade": "other" } },
     { "tool": "book_contractor", "arguments": { "flat": "4B", "contractor_id": "C-KITCHEN" } },
     {

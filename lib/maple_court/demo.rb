@@ -6,7 +6,8 @@ module MapleCourt
   # The bin/demo command. Replays saved replies unless asked to run live.
   class Demo
     MODEL_ERRORS = [RubyLLM::Error, RubyLLM::ConfigurationError, RubyLLM::ToolRoundLimitError,
-                    RepairRequest::StuckAgent, JSON::ParserError, Faraday::Error].freeze
+                    RubyLLM::ModelNotFoundError, RepairRequest::StuckAgent, TriageSchema::Invalid,
+                    JSON::ParserError, Faraday::Error].freeze
 
     def initialize(argv, input: $stdin, output: $stdout, env: ENV)
       @argv = argv.dup
@@ -60,7 +61,7 @@ module MapleCourt
 
     def play_live(scenario)
       @screen.line("Calling #{MapleCourt.model} with your OpenAI key. This costs money.")
-      answer(scenario.message, method(:approved?))
+      answer(scenario.message, method(:approved?), MapleCourt.model)
     end
 
     def play_saved(scenario)
@@ -68,14 +69,14 @@ module MapleCourt
       @screen.line(scenario.note) if scenario.note
 
       scenario.start
-      answer(scenario.message, ->(request) { approved?(request).tap { |yes| scenario.decided(yes) } })
+      answer(scenario.message, ->(request) { approved?(request).tap { |yes| scenario.decided(yes) } }, DEFAULT_MODEL)
     ensure
       SavedReplies.stop
     end
 
-    def answer(message, approver)
+    def answer(message, approver, model)
       @screen.tenant(message)
-      request = RepairRequest.new(message, building: Building.load, approver:)
+      request = RepairRequest.new(message, building: Building.load, approver:, model:)
       request.call { |step, details| @screen.step(step, details) }
     end
 

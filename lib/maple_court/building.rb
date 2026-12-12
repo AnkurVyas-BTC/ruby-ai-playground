@@ -9,6 +9,7 @@ module MapleCourt
   # person can get past it.
   class Building
     LIMIT = 500
+    FILLER = %w[the and for are can you who what when how not any has have does with this that your may].freeze
 
     Booking = Data.define(:flat, :contractor_id, :price)
 
@@ -44,9 +45,11 @@ module MapleCourt
       @contractors.find { |contractor| contractor[:id].casecmp?(id.to_s.strip) }
     end
 
+    # Finds rules that share a word with the query, so "dogs" finds "dog".
     def rules(query)
-      words = query.to_s.downcase.scan(/[a-z]{4,}/)
-      @rules.select { |rule| words.any? { |word| rule.values.join(" ").downcase.include?(word) } }
+      words = query.to_s.downcase.scan(/[a-z]{3,}/) - FILLER
+      starts = words.map { |word| /\b#{word.delete_suffix('s')}/i }
+      @rules.select { |rule| starts.any? { |start| rule.values.join(" ").match?(start) } }
     end
 
     # What a booking would be, without making it. Raises BookingError when it

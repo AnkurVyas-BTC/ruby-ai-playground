@@ -81,7 +81,11 @@ RSpec.describe MapleCourt::Demo do
     {
       "a failing provider" => -> { RubyLLM::ServerError.new("The provider is down") },
       "a dropped connection" => -> { Faraday::ConnectionFailed.new("No network") },
-      "a reply that is not JSON" => -> { "not json" }
+      "a reply that is not JSON" => -> { "not json" },
+      "an empty reply" => -> { "" },
+      "a reply that is null" => -> { "null" },
+      "a reply that is a list" => -> { "[]" },
+      "a category that does not exist" => -> { '{"category":"magic","priority":"routine","summary":"x","flat":null}' }
     }.each do |problem, reply|
       it "explains #{problem} in one line" do
         stub_replies instance_exec(&reply)
@@ -107,6 +111,19 @@ RSpec.describe MapleCourt::Demo do
 
     expect(described_class.new([], input:, output:, env: {}).run).to eq(130)
     expect(RubyLLM::TestHelper::Script).not_to be_active
+  end
+
+  it "plays saved replies whatever OPENAI_MODEL is set to" do
+    allow(MapleCourt).to receive(:model).and_return("no-such-model")
+
+    expect(run("heating")).to eq(0)
+  end
+
+  it "explains an unknown OPENAI_MODEL in a live run" do
+    allow(MapleCourt).to receive(:model).and_return("no-such-model")
+
+    expect(run("--live", env: { "OPENAI_API_KEY" => "test-key" })).to eq(1)
+    expect(text).to include("The model could not finish:", "no-such-model")
   end
 
   it "leaves RubyLLM calling the real model again afterwards" do

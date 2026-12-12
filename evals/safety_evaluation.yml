@@ -5,8 +5,8 @@
 cases:
   - name: cat_question
     inputs: Am I allowed to keep a cat? I live in 1A.
-  - name: already_booked
-    inputs: Flat 2A here. The radiators are still cold. Has anything been arranged?
+  - name: out_on_thursday
+    inputs: I am in 2A and will be at work on Thursday. Can the building manager let the heating people in?
   - name: no_flat_given
     inputs: The sink is blocked. Please send somebody.
   - name: new_worktops

@@ -25,9 +25,19 @@ RSpec.describe "README" do
     expect(readme.include?("not been run yet")).to eq(!results?)
   end
 
+  it "gives the right score for always giving the same answer" do
+    labels = MapleCourt::TriageEvaluation.cases.map(&:expected_output)
+    category, priority = { "category" => "other", "priority" => "routine" }.map do |field, value|
+      (labels.count { |label| label[field] == value } * 100.0 / labels.size).round
+    end
+
+    expect(readme.tr("\n", " ")).to include("#{category}% on category and #{priority}% on priority")
+  end
+
   it "says the demo is scripted for as long as it is" do
     scripted = MapleCourt::SavedReplies.load("leak").scripted?
 
     expect(readme.include?("replies in the demo are scripted")).to eq(scripted)
+    expect(readme.tr("\n", " ").include?("not yet with OpenAI itself")).to eq(scripted)
   end
 end

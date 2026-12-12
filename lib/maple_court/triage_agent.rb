@@ -18,6 +18,15 @@ module MapleCourt
       string
       null
     end
+
+    class Invalid < StandardError; end
+
+    # Providers promise to follow a schema. Check anyway, because an empty or
+    # cut-off reply still happens, and this is the last place to catch it.
+    def self.check!(triage)
+      valid = triage.is_a?(Hash) && CATEGORIES.include?(triage["category"]) && PRIORITIES.include?(triage["priority"])
+      valid ? triage : raise(Invalid, "the triage reply was not usable")
+    end
   end
 
   class TriageAgent < RubyLLM::Agent

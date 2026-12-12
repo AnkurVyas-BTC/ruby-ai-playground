@@ -10,7 +10,8 @@ module MapleCourt
     evaluator false
 
     def perform(message)
-      TriageAgent.new(model: MapleCourt.model, provider: :openai).ask(message).parsed
+      response = TriageAgent.new(model: MapleCourt.model, provider: :openai).ask(message)
+      TriageSchema.check!(response.parsed).merge("answered_by" => response.model)
     end
 
     def assertions

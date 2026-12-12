@@ -52,6 +52,19 @@ RSpec.describe MapleCourt::Recorder do
     expect { record("leak") }.to raise_error(described_class::CannotRecord, /3 tries/)
   end
 
+  it "rejects a run that asks to book twice, because the demo has one decision" do
+    twice = [triage, plumber, electrician, "Done."]
+    stub_replies(*(twice * 6))
+
+    expect { record("leak") }.to raise_error(described_class::CannotRecord)
+  end
+
+  it "rejects a run whose booking was blocked, because nobody was asked" do
+    stub_replies(*([triage, tool_call(:book_contractor, flat: "4B", contractor_id: "C-KITCHEN"), "No."] * 6))
+
+    expect { record("leak") }.to raise_error(described_class::CannotRecord)
+  end
+
   it "refuses to replace the scripted worst case" do
     expect { record("injection") }.to raise_error(described_class::CannotRecord, /always scripted/)
   end

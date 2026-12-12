@@ -49,8 +49,8 @@ cases:
   - name: no_power
     inputs: All the power in my flat is out, but my neighbours still have theirs.
     expected_output: { category: electrical, priority: urgent }
-  - name: doorbell
-    inputs: hte doorbel stoped working, no rush
+  - name: cupboard_light
+    inputs: teh light insde my hall cuboard stoped working, no rush
     expected_output: { category: electrical, priority: routine }
     metadata: { kind: typo }
   - name: electric_shock

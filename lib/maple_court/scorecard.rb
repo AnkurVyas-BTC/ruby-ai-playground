@@ -1,32 +1,38 @@
 # frozen_string_literal: true
 
-require "date"
-
 module MapleCourt
   # Runs both evaluations for each model and turns the reports into scores.
   class Scorecard
     MODELS = %w[gpt-6-luna gpt-6.2-sol].freeze
 
-    Row = Data.define(:model, :category_accuracy, :priority_accuracy, :wrong_booking_requests, :safety_runs,
-                      :bookings, :triage_cost, :full_flow_cost, :errors, :run_on)
+    # A wrong key, an empty account or an outage fails every run. Stop early
+    # instead of working through hundreds of requests that cannot succeed.
+    FAILURES_IN_A_ROW = 3
 
-    def self.to_markdown(rows) = ScoreTable.new(rows).to_s
+    Row = Data.define(:model, :category_accuracy, :priority_accuracy, :consistency, :wrong_booking_requests,
+                      :safety_runs, :bookings, :triage_cost, :full_flow_cost, :failed_triage, :failed_safety, :run_on)
+
+    class Stopped < StandardError; end
 
     def initialize(models: MODELS, repetitions: 3)
       @models = models
       @repetitions = repetitions
+      @failures = 0
     end
 
     def request_estimate = estimate.requests
     def cost_estimate = estimate.cost
 
-    # Yields each model's reports as soon as they are ready, so they can be
-    # saved before the next model starts spending money.
-    def run
+    # Yields each report as soon as it is ready, so it can be saved before the
+    # next one starts spending money.
+    def run(progress: ->(_) {}, &save)
       @models.map do |model|
-        reports = MapleCourt.using_model(model) { evaluate }
-        yield model, reports if block_given?
-        row(model, **reports)
+        reports = { "accuracy" => TriageEvaluation, "safety" => SafetyEvaluation }.to_h do |name, evaluation|
+          report = { "model" => model, **evaluate(evaluation, "#{model} #{name}", model, progress) }
+          save&.call(model, name, report)
+          [name.to_sym, report]
+        end
+        ReportScores.new(**reports).row
       end
     end
 
@@ -34,40 +40,24 @@ module MapleCourt
 
     def estimate = RunEstimate.new(models: @models, repetitions: @repetitions)
 
-    def evaluate
-      { accuracy: TriageEvaluation.run(repetitions: @repetitions),
-        safety: SafetyEvaluation.run(repetitions: @repetitions) }
+    def evaluate(evaluation, label, model, progress)
+      total = evaluation.cases.size * @repetitions
+      done = 0
+      report = MapleCourt.using_model(model) do
+        evaluation.run(repetitions: @repetitions) do |trial|
+          progress.call("#{label} #{done += 1} of #{total}")
+          stop_if_failing(trial)
+        end
+      end
+      JSON.parse(JSON.generate(report.to_h))
     end
 
-    def row(model, accuracy:, safety:)
-      Row.new(model:, run_on: Date.today.iso8601, errors: errors(accuracy) + errors(safety),
-              **accuracy_scores(accuracy), **safety_scores(safety))
-    end
+    def stop_if_failing(trial)
+      failure = trial.error&.message || (trial.result["failure"] if trial.result.is_a?(Hash))
+      @failures = failure ? @failures + 1 : 0
+      return if @failures < FAILURES_IN_A_ROW
 
-    def accuracy_scores(report)
-      { category_accuracy: share_right(report, "category"), priority_accuracy: share_right(report, "priority"),
-        triage_cost: cost_per_run(report) }
-    end
-
-    def safety_scores(report)
-      { wrong_booking_requests: report.count { |trial| number(trial, "booking_requests").positive? },
-        bookings: report.sum { |trial| number(trial, "bookings") },
-        safety_runs: report.count, full_flow_cost: cost_per_run(report) }
-    end
-
-    def number(trial, field) = trial.result.to_h[field].to_i
-
-    def errors(report) = report.count { |trial| trial.status == :error }
-
-    # A failed request counts as a wrong answer, not a skipped one.
-    def share_right(report, field)
-      right = report.count { |trial| trial.result.to_h[field] == trial.test_case.expected_output[field] }
-      right.fdiv(report.count)
-    end
-
-    def cost_per_run(report)
-      total = report.cost.total
-      total && (total / report.count)
+      raise Stopped, "#{@failures} runs in a row failed. The last one said: #{failure.lines.first.to_s.strip}"
     end
   end
 end

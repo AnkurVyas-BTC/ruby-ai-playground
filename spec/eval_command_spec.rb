@@ -6,6 +6,7 @@ require "tmpdir"
 RSpec.describe MapleCourt::EvalCommand do
   let(:output) { StringIO.new }
   let(:folder) { Pathname(Dir.mktmpdir) }
+  let(:answer) { '{"category":"other","priority":"routine","summary":"x","flat":null}' }
 
   after { folder.rmtree }
 
@@ -14,6 +15,7 @@ RSpec.describe MapleCourt::EvalCommand do
   end
 
   def text = output.string
+  def saved = folder.glob("*/*").map { |path| path.basename.to_s }
 
   it "needs a key" do
     expect(run(env: {})).to eq(1)
@@ -28,38 +30,59 @@ RSpec.describe MapleCourt::EvalCommand do
     expect(folder.children).to be_empty
   end
 
-  it "refuses a model RubyLLM does not know, before spending anything" do
-    expect(run("gpt-nope")).to eq(1)
-    expect(text).to include("gpt-nope")
+  %w[gpt-nope claude-sonnet-5].each do |model|
+    it "refuses #{model}, which OpenAI does not offer, before spending anything" do
+      expect(run(model)).to eq(1)
+      expect(text).to include(model)
+      expect(text).not_to include("Continue?")
+    end
   end
 
-  it "saves each report and the table" do
-    stub_replies '{"category":"other","priority":"routine","summary":"x","flat":null}'
+  it "saves each report, with the model's name inside, and the table" do
+    stub_replies answer
 
     expect(run("gpt-6-luna", input: "y\n")).to eq(0)
-    saved = folder.join(Date.today.iso8601).children.map { |path| path.basename.to_s }
     expect(saved).to contain_exactly("gpt-6-luna-accuracy.json", "gpt-6-luna-safety.json", "table.md")
+    expect(JSON.parse(folder.glob("*/gpt-6-luna-safety.json").first.read)).to include("model" => "gpt-6-luna")
     expect(text).to include("| Model |")
   end
 
-  it "keeps the first model's results when the second one is interrupted" do
-    stub_replies '{"category":"other","priority":"routine","summary":"x","flat":null}'
-    allow(MapleCourt::TriageEvaluation).to receive(:run).and_wrap_original do |original, **options|
-      raise Interrupt if MapleCourt.model == "gpt-6.2-sol"
+  it "rebuilds the same table from saved reports, for free" do
+    stub_replies answer
+    run("gpt-6-luna", input: "y\n")
+    table = folder.glob("*/table.md").first
+    output.truncate(0)
 
-      original.call(**options)
-    end
-
-    expect(run(input: "y\n")).to eq(130)
-    saved = folder.join(Date.today.iso8601).children.map { |path| path.basename.to_s }
-    expect(saved).to contain_exactly("gpt-6-luna-accuracy.json", "gpt-6-luna-safety.json")
+    expect(run("--table", table.dirname.to_s, env: {})).to eq(0)
+    expect(text.delete("\0").strip).to eq(table.read.strip)
   end
 
-  it "never overwrites earlier results, and says so before spending anything" do
-    folder.join(Date.today.iso8601).mkpath
+  it "says so when a folder has no finished model to show" do
+    expect(run("--table", folder.to_s)).to eq(1)
+    expect(text).to include("No finished scores")
+  end
 
-    expect(run(input: "y\n")).to eq(1)
-    expect(text).to include("already exists")
-    expect(text).not_to include("Continue?")
+  it "keeps a finished report when the next one is interrupted" do
+    stub_replies answer
+    allow(MapleCourt::SafetyEvaluation).to receive(:run).and_raise(Interrupt)
+
+    expect(run("gpt-6-luna", input: "y\n")).to eq(130)
+    expect(saved).to eq(["gpt-6-luna-accuracy.json"])
+    expect(text).to include("Finished reports are in")
+  end
+
+  it "does not claim to have saved anything when nothing finished" do
+    stub_replies RubyLLM::UnauthorizedError.new("Incorrect API key")
+
+    expect(run("gpt-6-luna", input: "y\n")).to eq(1)
+    expect(text).to include("Incorrect API key", "Nothing was saved.")
+    expect(folder.children).to be_empty
+  end
+
+  it "never overwrites earlier results" do
+    stub_replies answer
+    2.times { run("gpt-6-luna", input: "y\n") }
+
+    expect(folder.children.size).to eq(2)
   end
 end
