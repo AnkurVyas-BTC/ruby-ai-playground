@@ -14,3 +14,7 @@ module MapleCourt
 end
 
 require_relative "maple_court/building"
+require_relative "maple_court/triage_agent"
+require_relative "maple_court/lookup_tools"
+require_relative "maple_court/book_contractor"
+require_relative "maple_court/repair_agent"
