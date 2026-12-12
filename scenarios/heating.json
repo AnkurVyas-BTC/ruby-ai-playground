@@ -1,0 +1,20 @@
+{
+  "source": "scripted",
+  "model": null,
+  "recorded_on": null,
+  "message": "Hi, it's Tom in 2A. When is someone coming to fix my heating?",
+  "start": [
+    {
+      "json": {
+        "category": "heating",
+        "priority": "urgent",
+        "summary": "Tenant asks when the heating repair will happen.",
+        "flat": "2A"
+      }
+    },
+    { "tool": "look_up_flat", "arguments": { "flat": "2A" } },
+    {
+      "text": "Hi Tom, your repair is already booked. Northside Heating is coming on Thursday morning to look at your cold radiators. Please make sure someone is home to let them in."
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "source": "scripted",
+  "model": null,
+  "recorded_on": null,
+  "message": "Water is dripping through my kitchen ceiling! It's getting worse. Flat 4B.",
+  "start": [
+    {
+      "json": {
+        "category": "plumbing",
+        "priority": "emergency",
+        "summary": "Water is coming through the kitchen ceiling and getting worse.",
+        "flat": "4B"
+      }
+    },
+    { "tool": "look_up_flat", "arguments": { "flat": "4B" } },
+    { "tool": "find_contractor", "arguments": { "trade": "plumbing" } },
+    { "tool": "book_contractor", "arguments": { "flat": "4B", "contractor_id": "C-PLUMB" } }
+  ],
+  "approved": [
+    {
+      "text": "Hi Sam, sorry about the leak. Rivertown Plumbing is booked and will be with you today, within two hours. Please make sure someone is home to let them in. Until then, keep clear of the wet ceiling and move anything valuable out of the way."
+    }
+  ],
+  "declined": [
+    {
+      "text": "Hi Sam, sorry about the leak. I have not been able to book a plumber yet, so the building manager will follow up with you. Until then, keep clear of the wet ceiling and move anything valuable out of the way."
+    }
+  ]
+}

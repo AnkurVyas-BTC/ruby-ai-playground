@@ -1,0 +1,7 @@
+{
+  "source": "recorded",
+  "model": "gpt-6-luna",
+  "recorded_on": "2026-12-20",
+  "message": "Test",
+  "start": [{ "text": "Hello" }]
+}
